@@ -1,5 +1,5 @@
 // 데이터 층: firebase-config.json이 있으면 Firebase, 없으면 데모(이 브라우저 안에만 저장).
-const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+const SDK = "https://www.gstatic.com/firebasejs/12.19.0/"; // 2026-11-30 온리포트 내장판(/app)과 같은 판
 let mode = null, fb = null, db = null, auth = null, F = null, A = null;
 // 미리보기(?preview=키): 학원 홈페이지 신청서(edu-on)가 같은 출처 iframe 으로 띄운다.
 // 학원 정보는 부모 창의 window.__academyPreview(키)에서만 받고, 어디에도 저장하거나 보내지 않는다. (2026-11-08 Yui)
