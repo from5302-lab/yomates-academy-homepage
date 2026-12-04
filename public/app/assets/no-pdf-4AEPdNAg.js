@@ -1,0 +1,1 @@
+var e=()=>{throw Error(`내장판에서는 PDF 자료 읽기를 쓰지 않아요`)};async function*t(){e(),yield*[]}var n=async()=>e();export{n,t};
