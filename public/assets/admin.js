@@ -58,7 +58,7 @@ async function builtinStudents() {
   const feeOf = n => ((S.cfg.classes || []).find(c => c.name === n) || {}).fee || 0;
   return st.filter(s => !s.status || s.status === "active").map(s => {
     const cls = cl.filter(c => (c.studentIds || []).includes(s.id)).map(c => c.name).join(", ");
-    return { id: s.id, name: s.name || "", grade: s.grade || "", cls, parentPhone: String(s.parentPhone || "").replace(/\D/g, ""), fee: s.fee != null ? +s.fee : feeOf(cls), builtin: true };
+    return { id: s.id, name: s.name || "", grade: s.grade || "", cls, parentPhone: String(s.parentPhone || "").replace(/\D/g, ""), token: s.publicToken || "", fee: s.fee != null ? +s.fee : feeOf(cls), builtin: true };
   });
 }
 
@@ -85,7 +85,7 @@ function render() {
   const c = S.cfg;
   app.innerHTML = `<header class="ab"><div class="ab-in">
 <a class="brand" href="/" target="_blank" rel="noopener">${c.logo ? `<img class="logo" src="${esc(c.logo)}" alt="">` : `<span class="logo logo-t">${esc(c.name[0])}</span>`}<span>${esc(c.name)}</span></a>
-${(D.on(c, "report") || D.on(c, "homework")) && !D.isDemo() ? `<a class="btn sm" href="/app/">수업·리포트</a>` : ""}
+${D.on(c, "report") && !D.isDemo() ? `<a class="btn sm" href="/app/">수업·리포트</a>` : ""}
 <a class="btn sm ghost hide-s" href="/" target="_blank" rel="noopener">${ic.ext}홈페이지</a>
 <button class="btn sm ghost" id="out" aria-label="로그아웃">${ic.out}<span class="hide-s">로그아웃</span></button></div>
 <nav class="tabs" role="tablist">${tabsOn().map(([k, t]) => `<button role="tab" class="tab${S.tab === k ? " on" : ""}" data-tab="${k}">${t}</button>`).join("")}</nav></header>
@@ -123,13 +123,14 @@ function home(m) {
 <div class="funnel">${STATUS.map(s => `<div><b>${inq.filter(q => q.status === s).length}</b><span>${s}</span></div>`).join("")}</div>
 ${inq.filter(q => q.status !== "등록").sort((a, b) => b.createdAt - a.createdAt).slice(0, 3).map(q => qRow(q, true)).join("") || `<p class="empty-t">새 신청이 없어요.</p>`}</section>
 ${on(C, "report") ? `<section class="card panel"><div class="ph"><h2>수업·리포트</h2>${D.isDemo() ? "" : `<a class="btn xs" href="/app/">열기</a>`}</div>
-<p class="small muted pl">학생·반, 수업일지, 출결·보강, 상담, 학부모 리포트${on(C, "homework") ? ", 과제" : ""}는
-수업·리포트 화면에서 해요.</p>${D.isDemo() ? `<p class="small muted pl">이 화면은 원장님 Firebase에 세팅한 뒤에 열려요.<br>데모에서는 학생·리포트 탭으로 둘러봐요.</p>` : ""}</section>` : ""}
+<p class="small muted pl">학생·반, 수업일지, 출결·보강, 상담, 학부모 리포트는
+수업·리포트 화면에서 해요.</p>${D.isDemo() ? "" : linkCsvHtml()}${D.isDemo() ? `<p class="small muted pl">이 화면은 원장님 Firebase에 세팅한 뒤에 열려요.<br>데모에서는 학생·리포트 탭으로 둘러봐요.</p>` : ""}</section>` : ""}
 ${on(C, "pay") ? `<section class="card panel"><div class="ph"><h2>${mLabel(S.month)} 원비</h2><button class="btn xs" data-go="pay">표 보기</button></div>
 ${bar(st.length - unpaid.length, st.length, "납부")}
 ${unpaid.length ? `<ul class="mini">${unpaid.map(s => `<li><span>${esc(s.name)} <em class="muted">${esc(s.cls)}</em></span><b class="num">${won(s.fee)}</b></li>`).join("")}</ul>` : `<p class="empty-t">모두 냈어요.</p>`}</section>` : ""}
 </div></div>`;
   m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.tab = b.dataset.go; render(); scrollTo(0, 0); });
+  const lc = document.getElementById("csvLink"); if (lc) lc.onclick = linkCsv;
   bindQ(m);
 }
 const stat = (l, v, go, tone = "") => `<button class="card stat ${tone}" data-go="${go}"><span>${l}</span><b>${v}</b></button>`;
@@ -314,6 +315,23 @@ ${r.id ? `<div class="linkbox"><input class="in" readonly value="${esc(link(r))}
   };
 }
 const phoneOf = sid => (S.data.students.find(s => s.id === sid) || {}).parentPhone || "";
+
+/* ---------- 리포트 링크 문자 CSV (학원판 /app, 2026-12-05 7단계) ----------
+   /app 에서 '리포트 링크'를 만든 학생만 넣는다. 같은 번호(형제)는 한 통에 아이마다 한 줄.
+   번호,내용 두 칸, 줄바꿈은 \n 두 글자(솔라피 스킬이 바꾼다). 원비 CSV와 같은 모양 */
+const okPhone = p => /^01\d{8,9}$/.test(p || "");
+function linkRows() {
+  const by = new Map();
+  for (const s of S.data.students) { if (!s.builtin || !s.token || !okPhone(s.parentPhone)) continue; if (!by.has(s.parentPhone)) by.set(s.parentPhone, []); by.get(s.parentPhone).push(s); }
+  return [...by].map(([ph, ks]) => [ph, [`[${S.cfg.name}] ${ks.map(k => k.name).join("·")} 학생 수업 리포트예요.`, ...ks.map(k => (ks.length > 1 ? k.name + " " : "") + location.origin + "/app/r/" + k.token)].join("\\n")]);
+}
+function linkCsvHtml() {
+  const st = S.data.students.filter(s => s.builtin), n = linkRows().length;
+  const noTok = st.filter(s => !s.token).length, noPh = st.filter(s => s.token && !okPhone(s.parentPhone)).length;
+  return `<div class="row2 linkcsv"><button type="button" class="btn sm" id="csvLink"${n ? "" : " disabled"}>${ic.dl}리포트 링크 문자 CSV ${n}건</button></div>
+<p class="small muted pl">번호,내용 두 칸이에요. 형제는 한 통으로 묶었어요.${noTok ? `<br>리포트 링크를 아직 안 만든 학생 ${noTok}명은 빠져요.` : ""}${noPh ? `<br>학부모 번호가 없거나 틀린 학생 ${noPh}명은 빠져요.` : ""}<br>요메이트에 "이 파일로 리포트 문자 보내 줘"라고 맡기면 솔라피로 보내요.</p>`;
+}
+function linkCsv() { const rows = linkRows(); if (!rows.length) return; downloadCsv(`리포트링크문자_${today()}.csv`, [["번호", "내용"], ...rows]); toast(`${rows.length}건을 내려받았어요. 보낸 뒤 파일은 지워 주세요.`); }
 
 /* ---------- 원비 ---------- */
 const payOf = (sid, mo) => S.data.payments.find(p => p.studentId === sid && p.month === mo) || {};

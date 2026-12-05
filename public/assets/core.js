@@ -27,6 +27,8 @@ export async function init() {
     fb = appM.initializeApp(cfg);
     db = F.getFirestore(fb);
     auth = A.getAuth(fb);
+    // 메이트 시험용(에뮬레이터). 원장님 설정 파일에는 emulators 칸이 없어서 실제 사이트에서는 지나간다
+    if (cfg.emulators && /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { F.connectFirestoreEmulator(db, "127.0.0.1", cfg.emulators.firestore); A.connectAuthEmulator(auth, "http://127.0.0.1:" + cfg.emulators.auth, { disableWarnings: true }); }
     mode = "firebase";
   } else {
     mode = "demo";
@@ -45,8 +47,8 @@ export const FEAT = [
   ["reviews", "후기", "이름을 가린 학부모 후기를 보여요"],
   ["notice", "공지 띠", "맨 위에 기한 있는 공지를 띄워요"],
   ["leveltest", "레벨테스트", "문항을 풀면 추천 반이 나와요"],
-  ["makeup", "보강 신청", "학부모가 홈페이지에서 보강을 신청해요"],
-  ["homework", "과제 관리", "학생 링크로 완료 체크·온라인 OMR을 받아요 (수업·리포트와 함께)"]
+  ["makeup", "보강 신청", "학부모가 홈페이지에서 보강을 신청해요"]
+  // 과제 관리(homework)는 학원판에서 뺐다(2026-11-30 충쌤 "과제·OMR 빼고"). 규칙은 on('homework')가 늘 거짓이라 막혀 있다
 ];
 export const on = (c, f) => !!(c && c.features && c.features[f] === true);
 // 데모: 같은 학원 자료를 다른 모양으로

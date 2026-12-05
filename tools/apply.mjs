@@ -17,7 +17,9 @@ const admins = c.admins.map(e => String(e).trim().toLowerCase()).filter(e => /^[
 if (!admins.length) { console.error("admins에 관리자 구글 이메일을 한 개 이상 적어 주세요."); process.exit(1); }
 for (const k of c.classes) if (k.fee != null && !Number.isFinite(+k.fee)) { console.error(`원비는 숫자(원)로: ${k.name}`); process.exit(1); }
 
-const FEATS = ["report", "pay", "fees", "teachers", "reviews", "notice", "leveltest", "makeup", "homework"];
+const FEATS = ["report", "pay", "fees", "teachers", "reviews", "notice", "leveltest", "makeup"];
+// 과제 관리(homework)는 학원판에서 뺐다(2026-11-30 "과제·OMR 빼고"). 예전 academy.json에 남아 있으면 끄고 알린다
+if (c.features && "homework" in c.features) { if (c.features.homework === true) console.log("알림: 과제 관리(homework)는 이 판에 없어서 껐어요."); delete c.features.homework; }
 const bad = Object.keys(c.features || {}).filter(k => !FEATS.includes(k));
 if (bad.length) { console.error("features에 모르는 기능: " + bad.join(", ") + " (쓸 수 있는 것: " + FEATS.join(", ") + ")"); process.exit(1); }
 c.features = Object.fromEntries(FEATS.map(k => [k, (c.features || {})[k] === true]));

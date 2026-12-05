@@ -211,3 +211,6 @@ a.card.stat { text-decoration: none; color: var(--ink); }
   .brand { min-height: 44px; }
   .btn.sm, .btn.xs { height: 44px; }
 }
+
+/* 한눈에 '리포트 링크 문자 CSV' (2026-12-05 7단계) */
+.linkcsv { margin: 12px 0 8px; }

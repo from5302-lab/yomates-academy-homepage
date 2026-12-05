@@ -22,8 +22,7 @@
     "reviews": true,
     "notice": true,
     "leveltest": true,
-    "makeup": true,
-    "homework": false
+    "makeup": true
   },
   "address": "○○시 ○○로 00, 2층 (예시 주소)",
   "parking": "건물 뒤 공영주차장,\n상담 오시면 1시간 무료",

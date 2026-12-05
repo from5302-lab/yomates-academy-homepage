@@ -11,9 +11,10 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['owner@example.com'];
     }
+    // 과제 관리(homework)는 학원판에서 뺐다(2026-11-30). 예전 설정에 true가 남아 있어도 열리지 않는다
     function on(f) {
       let cfg = /databases/$(database)/documents/site/config;
-      return exists(cfg) && get(cfg).data.get('features', {}).get(f, false) == true;
+      return f != 'homework' && exists(cfg) && get(cfg).data.get('features', {}).get(f, false) == true;
     }
     function s(v, n) { return v is string && v.size() <= n; }
     function phoneOk(v) { return v is string && v.matches('^01[0-9]{8,9}$'); }
