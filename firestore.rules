@@ -81,21 +81,37 @@ service cloud.firestore {
       allow get: if on('report') && token.size() >= 20;
       allow list, write: if isAdmin();
     }
+    // 6단계(12-05 Dival): 리포트 기능을 끄면 디자인·공지·확인 기록도 밖에서 안 읽힌다
     match /publicTemplates/{docId} {
-      allow get: if true;
+      allow get: if on('report');
       allow write: if isAdmin() && docId.split('__')[0] == 'main';
     }
     match /publicNotices/{docId} {
-      allow get: if true;
+      allow get: if on('report');
       allow write: if isAdmin() && docId == 'main';
     }
+    // [확인했어요] 기록: 실제 학부모 링크 토큰 + 지금 걸린 공지에만, 시각은 서버 시각만. 고칠 때는 시각만, 이 학원 기록만.
+    function realToken(t) {
+      return t is string && t.size() >= 20
+        && (exists(/databases/$(database)/documents/publicReports/$(t)) || exists(/databases/$(database)/documents/publicFamilies/$(t)));
+    }
+    function liveNotice(nid) {
+      let n = /databases/$(database)/documents/publicNotices/main;
+      return nid is string && exists(n) && get(n).data.get('noticeId', '') == nid;
+    }
     match /noticeReads/{docId} {
-      allow get: if true;
+      allow get: if on('report');
       allow list, delete: if isAdmin();
-      allow create: if request.resource.data.keys().hasOnly(['academyId', 'noticeId', 'token', 'at'])
+      allow create: if on('report')
+        && request.resource.data.keys().hasOnly(['academyId', 'noticeId', 'token', 'at'])
         && request.resource.data.academyId == 'main'
+        && request.resource.data.at == request.time
+        && liveNotice(request.resource.data.noticeId)
+        && realToken(request.resource.data.token)
         && docId == request.resource.data.academyId + '__' + request.resource.data.noticeId + '__' + request.resource.data.token;
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['at']);
+      allow update: if on('report') && resource.data.academyId == 'main'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
     }
     match /config/{doc} {
       allow get: if true;
