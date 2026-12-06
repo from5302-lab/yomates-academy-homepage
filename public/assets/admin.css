@@ -214,3 +214,9 @@ a.card.stat { text-decoration: none; color: var(--ink); }
 
 /* 한눈에 '리포트 링크 문자 CSV' (2026-12-05 7단계) */
 .linkcsv { margin: 12px 0 8px; }
+/* 내신대비·케어 목록 (2026-12-06) */
+.care-h { font-size: 14px; font-weight: 700; margin: 14px 0 0; text-align: left; }
+.care-h:first-of-type { margin-top: 4px; }
+.exam-row span:first-child { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
+.exam-row em { margin-left: 0 !important; }
+.tag.warnt { background: var(--warn-soft); color: var(--warn); }

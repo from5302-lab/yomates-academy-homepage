@@ -198,6 +198,13 @@ export async function list(col) {
     return { ...v, id: d.id };
   });
 }
+// 필드 값이 어느 값 이상인 문서만(상담 기록 최근 120일처럼 오래 쌓이는 모음을 다 읽지 않으려고, 2026-12-06)
+export async function listSince(col, field, value) {
+  await init();
+  if (mode === "demo") return demoList(col).filter(x => String(x[field] || "") >= value);
+  const snap = await F.getDocs(F.query(F.collection(db, col), F.where(field, ">=", value)));
+  return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+}
 export async function put(col, id, data) {
   await init();
   const v = { ...data }; delete v.id;
