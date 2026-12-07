@@ -133,7 +133,7 @@ node tools/shots.mjs        # og.png, apple-touch-icon.png (playwright가 없으
 ```
 firebase deploy --only hosting,firestore --project <아이디>
 ```
-`firestore`는 규칙과 색인(`firestore.indexes.json`, 수업일지 학생·날짜 색인 1개)을 같이 올린다. 색인이 만들어지기까지 몇 분 걸리고, 그 전에는 학부모 리포트 링크 만들기가 안 된다. `firebase firestore:indexes --project <아이디>`로 다 됐는지 본다.
+`firestore`는 규칙과 색인(`firestore.indexes.json`, 수업일지 학생·날짜 색인 1개)을 같이 올린다. 새 프로젝트에서 실제로 재 보니(2026-12-07 Spark) 배포는 30초, 색인은 약 5분 걸렸다. 색인을 만드는 동안에도 리포트 링크와 학부모 리포트는 된다(학생 조회로 대신 읽음). 규칙은 올린 뒤 1~2분은 옛 규칙이 남아 원장님 첫 로그인이 '관리자 계정이 아니에요'로 나올 수 있으니, 배포하고 2분쯤 기다렸다가 원장님께 주소를 보낸다.
 판은 최근 20개만 남긴다. Firebase 콘솔 → Hosting → 출시 기록 옆 메뉴 → '보관할 출시 수'를 20으로 한다.
 
 ## 6. 원장님 첫 로그인 (원장님이 하는 일)
@@ -182,7 +182,8 @@ https://github.com/from5302-lab/yomates-solapi-skill 이 세팅돼 있어야 한
 - **홈페이지가 '준비하고 있어요':** `public/academy.json`이 없다. `node tools/apply.mjs` 뒤 다시 배포.
 - **상담 신청이 '보내지 못했어요':** `firestore:rules`를 배포하지 않았다.
 - 상담 신청은 1년 보관이다. 1년이 지난 신청이 있으면 '상담' 탭 위에 지우기 줄이 뜬다.
-- **학부모 리포트 '링크 만들기'가 아무 일도 안 함:** 색인이 아직 없다. `firebase deploy --only firestore:indexes --project <아이디>` 뒤 몇 분 기다린다.
+- **학부모 리포트 '링크 만들기'가 아무 일도 안 함:** 학원판 판이 2026-12-07 전 것이다(색인 만드는 중에 실패). `node tools/update.mjs <학원 폴더>`로 새 판을 올리고 `firebase deploy --only firestore:indexes --project <아이디>`.
+- **첫 로그인이 '관리자 계정이 아니에요'인데 admins에는 있음:** 규칙을 막 올렸다. 1~2분 뒤 새로 고침.
 - **수업·리포트에 '로그인이 필요해요':** 관리자 화면(`/admin`)에서 먼저 구글로 들어간 뒤 '수업·리포트'를 누른다.
 - **리포트 링크 문자 CSV가 0건:** `/app` 학생 화면에서 학생마다 '리포트 링크'를 먼저 만들고, 학부모 번호(010…)를 넣는다. 휴원·퇴원 학생은 빠진다.
 

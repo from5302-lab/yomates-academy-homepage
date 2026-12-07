@@ -1,1 +1,0 @@
-import{i as e,r as t}from"./firebase-e4YLb7xI.js";export{t as auth,e as db};
