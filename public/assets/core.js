@@ -205,6 +205,13 @@ export async function listSince(col, field, value) {
   const snap = await F.getDocs(F.query(F.collection(db, col), F.where(field, ">=", value)));
   return snap.docs.map(d => ({ ...d.data(), id: d.id }));
 }
+// 필드 값이 딱 그 값인 문서만(원비는 보고 있는 달만, 2026-12-07 하루 읽기 한도)
+export async function listEq(col, field, value) {
+  await init();
+  if (mode === "demo") return demoList(col).filter(x => x[field] === value);
+  const snap = await F.getDocs(F.query(F.collection(db, col), F.where(field, "==", value)));
+  return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+}
 export async function put(col, id, data) {
   await init();
   const v = { ...data }; delete v.id;

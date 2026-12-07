@@ -49,7 +49,9 @@ async function loadAll() {
   const cols = builtin ? ["inquiries", "schedule"] : ["inquiries", "schedule", "students"];
   if (on(c, "pay")) cols.push("payments");
   if (on(c, "makeup")) cols.push("makeups");
-  const r = await Promise.all(cols.map(c => D.list(c)));
+  // 해마다 쌓이는 모음은 필요한 만큼만(2026-12-07, Spark 하루 읽기 5만): 일정은 지난 30일부터(화면은 오늘부터 60일), 원비는 보고 있는 달만
+  const part = { schedule: () => D.listSince("schedule", "date", ymd(Date.now() - 30 * 864e5)), payments: () => loadPay(S.month) };
+  const r = await Promise.all(cols.map(c => (part[c] || (() => D.list(c)))()));
   cols.forEach((c, i) => S.data[c] = r[i]);
   if (builtin) {
     S.data.students = await builtinStudents();
@@ -58,6 +60,7 @@ async function loadAll() {
     S.data.examPlans = ep; S.data.consults = cs;
   }
 }
+const loadPay = mo => D.listEq("payments", "month", mo);
 // /app 학생을 이 화면 모양(name, grade, cls, parentPhone, fee)으로 맞춘다. 휴원·퇴회는 뺀다.
 async function builtinStudents() {
   const [st, cl] = await Promise.all([D.list("academies/main/students"), D.list("academies/main/classes")]);
@@ -360,7 +363,7 @@ function downloadCsv(name, rows, bom) {
 /* ---------- 리포트 ---------- */
 const RF = [["done", "이번 달 한 것"], ["numbers", "숫자", "읽은 쪽수: 214쪽\n단어 시험 평균: 92점"], ["good", "잘한 것"], ["next", "다음 달 목표"], ["home", "집에서 도와주실 것"]];
 function monthPick() { return `<label class="field mpick"><span class="sr">달</span><input class="in" type="month" id="mon" value="${S.month}"></label>`; }
-function bindMonth(m, fn) { const i = document.getElementById("mon"); i.onchange = () => { S.month = i.value || S.month; S.edit = null; fn(m); }; }
+function bindMonth(m, fn) { const i = document.getElementById("mon"); i.onchange = async () => { S.month = i.value || S.month; S.edit = null; if (on(S.cfg, "pay")) S.data.payments = await loadPay(S.month).catch(() => []); fn(m); }; }   // 달을 바꾸면 그 달 원비만 다시 읽음
 const repOf = (sid, mo) => S.data.reports.find(r => r.studentId === sid && r.month === mo);
 const link = r => location.origin + "/r/?t=" + r.id;
 function rep(m) {
