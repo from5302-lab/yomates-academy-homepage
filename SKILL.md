@@ -19,6 +19,8 @@ description: 원장님 학원 홈페이지와 관리자 화면을 템플릿으�
 템플릿 저장소: https://github.com/from5302-lab/yomates-academy-homepage
 데모(예시 학원 '한빛영어학원'): https://yomates-academy-demo.web.app (기능 전부 켬) · https://yomates-academy-demo.web.app/?demo=basic (기본만)
 
+**이미 자기 사이트가 있고 수업일지·학부모 리포트만 필요한 학원은 이 스킬 대신** [`onreport/SKILL.md`](onreport/SKILL.md)(온리포트-학원판-설치)를 쓴다. `academy.json`에 `mainSite`(원래 사이트 주소)가 있으면 그 판이다.
+
 **원칙:** 원장님이 할 일은 두 가지뿐이다.
 1. 구글 로그인 (Firebase 로그인, 관리자 화면 로그인)
 2. 처음 설정 화면에서 학원 정보가 맞는지 보고 '다음'을 누르기

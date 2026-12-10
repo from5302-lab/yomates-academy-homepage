@@ -10,7 +10,11 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.resolve(process.argv[2] || path.join(root, "academy.json"));
 const c = JSON.parse(fs.readFileSync(src, "utf8"));
-const need = ["name", "tagline", "phone", "address", "classes", "consultSlots", "admins"];
+// mainSite: 이미 홈페이지가 있고 온리포트만 쓰는 학원. 첫 주소는 그 홈페이지로 넘어가고, 홈페이지 칸은 비워도 된다
+const own = !!c.mainSite;
+if (own && !/^https:\/\/[^\s"'<>]+$/.test(c.mainSite)) { console.error("mainSite는 https://로 시작하는 원래 홈페이지 주소"); process.exit(1); }
+if (own) { c.tagline = c.tagline || "수업일지와 학부모 리포트"; c.classes = c.classes || []; c.consultSlots = c.consultSlots || []; }
+const need = own ? ["name", "admins"] : ["name", "tagline", "phone", "address", "classes", "consultSlots", "admins"];
 const miss = need.filter(k => !c[k] || (Array.isArray(c[k]) && !c[k].length));
 if (miss.length) { console.error("academy.json에 빠진 값: " + miss.join(", ")); process.exit(1); }
 const admins = c.admins.map(e => String(e).trim().toLowerCase()).filter(e => /^[^@\s]+@[^@\s]+$/.test(e));
@@ -24,6 +28,11 @@ const bad = Object.keys(c.features || {}).filter(k => !FEATS.includes(k));
 if (bad.length) { console.error("features에 모르는 기능: " + bad.join(", ") + " (쓸 수 있는 것: " + FEATS.join(", ") + ")"); process.exit(1); }
 c.features = Object.fromEntries(FEATS.map(k => [k, (c.features || {})[k] === true]));
 if (c.features.leveltest) for (const [i, q] of (c.levelQuestions || []).entries()) if (!(+q.a >= 1 && +q.a <= 4) || !q["o" + q.a]) { console.error(`레벨테스트 ${i + 1}번 정답 번호가 보기와 맞지 않아요`); process.exit(1); }
+if (own) { // 홈페이지가 없으니 홈페이지 기능은 켜지 않는다
+  const off = FEATS.filter(k => c.features[k] && !["report", "pay"].includes(k)); off.forEach(k => { c.features[k] = false; });
+  if (off.length) console.log("알림: 홈페이지가 따로 있어 껐어요: " + off.join(", "));
+  if (!c.features.report) { console.error("mainSite를 넣은 학원은 features.report가 true여야 해요."); process.exit(1); }
+}
 const pub = { ...c }; delete pub.admins; delete pub._help;
 fs.writeFileSync(path.join(root, "public/academy.json"), JSON.stringify(pub, null, 2) + "\n");
 
@@ -49,10 +58,11 @@ const meta = `<!-- meta:start (tools/apply.mjs가 academy.json 값으로 채운�
 <meta property="og:title" content="${esc(c.name)}">
 <meta property="og:description" content="${desc}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="/og.png">
+${own ? `<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${esc(c.mainSite)}">` : `<meta property="og:image" content="/og.png">`}
 <meta name="theme-color" content="${color}">
 <!-- meta:end -->`;
 const ix = path.join(root, "public/index.html");
-fs.writeFileSync(ix, fs.readFileSync(ix, "utf8").replace(/<!-- meta:start[\s\S]*?<!-- meta:end -->/, meta));
+fs.writeFileSync(ix, fs.readFileSync(ix, "utf8").replace(/<!-- meta:start[\s\S]*?<!-- meta:end -->/, () => meta));
 console.log(`반영했어요: ${c.name} · 모양 ${t.layout || "split"}/${color} · 반 ${c.classes.length}개 · 관리자 ${admins.length}명 · 켠 기능 ${FEATS.filter(k => c.features[k]).join(", ") || "기본만"}`);
-console.log("다음: node tools/shots.mjs 로 og.png(1200x630)와 apple-touch-icon.png(180x180)를 만든다 (playwright 필요, 없으면 건너뛰어도 됨)");
+if (!own) console.log("다음: node tools/shots.mjs 로 og.png(1200x630)와 apple-touch-icon.png(180x180)를 만든다 (playwright 필요, 없으면 건너뛰어도 됨)");

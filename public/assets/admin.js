@@ -4,7 +4,11 @@ const { esc, won, ymd, rid, maskPhone, on } = D;
 
 const S = { user: null, cfg: null, tab: "home", data: {}, month: ymd(Date.now()).slice(0, 7), qf: "전체", step: 0, edit: null, studentEdit: null };
 const app = document.getElementById("app");
-const TABS = [["home", "한눈에"], ["inq", "상담"], ["sch", "일정"], ["stu", "학생", c => (!on(c, "report") || D.isDemo()) && (on(c, "report") || on(c, "pay"))], ["rep", "리포트", c => on(c, "report") && D.isDemo()], ["pay", "원비", c => on(c, "pay")], ["site", "홈페이지 정보"]];
+const TABS = [["home", "한눈에"], ["inq", "상담", c => !own(c)], ["sch", "일정"], ["stu", "학생", c => (!on(c, "report") || D.isDemo()) && (on(c, "report") || on(c, "pay"))], ["rep", "리포트", c => on(c, "report") && D.isDemo()], ["pay", "원비", c => on(c, "pay")], ["site", "홈페이지 정보"]];
+// 온리포트만 쓰는 학원(academy.json mainSite): 홈페이지는 따로 있다. 상담 신청·홈페이지 칸을 빼고 학원 이름·로고만 둔다
+const own = c => !!(c && c.mainSite);
+const OWN_FEATS = ["report", "pay"];
+const tabName = (k, t) => k === "site" && own(S.cfg) ? "학원 정보" : t;
 const tabsOn = () => TABS.filter(t => !t[2] || t[2](S.cfg));
 const STATUS = ["문의", "예약", "등록"];
 const TYPES = ["상담", "보강", "시험", "그 밖"];
@@ -100,7 +104,7 @@ function render() {
 ${D.on(c, "report") && !D.isDemo() ? `<a class="btn sm" href="/app/">수업·리포트</a>` : ""}
 <a class="btn sm ghost hide-s" href="/" target="_blank" rel="noopener">${ic.ext}홈페이지</a>
 <button class="btn sm ghost" id="out" aria-label="로그아웃">${ic.out}<span class="hide-s">로그아웃</span></button></div>
-<nav class="tabs" role="tablist">${tabsOn().map(([k, t]) => `<button role="tab" class="tab${S.tab === k ? " on" : ""}" data-tab="${k}">${t}</button>`).join("")}</nav></header>
+<nav class="tabs" role="tablist">${tabsOn().map(([k, t]) => `<button role="tab" class="tab${S.tab === k ? " on" : ""}" data-tab="${k}">${tabName(k, t)}</button>`).join("")}</nav></header>
 ${D.isDemo() ? `<div class="demo-bar pl">데모예요. 예시 학원·예시 학생 자료예요.
 바꾼 것은 이 브라우저에만 남아요.</div>` : ""}
 <main class="main" id="main"></main>`;
@@ -122,7 +126,7 @@ function home(m) {
   const sent = reps.filter(r => r.sentAt).length;
   const unpaid = st.filter(s => !payOf(s.id, S.month).paid);
   const C = S.cfg, mk = S.data.makeups.filter(x => x.status === "신청");
-  const stats = [stat("오늘 일정", todayN + "건", "sch"), stat("새 상담 문의", newQ.length + "건", "inq", newQ.length ? "pri" : ""),
+  const stats = [stat("오늘 일정", todayN + "건", "sch"), own(C) ? "" : stat("새 상담 문의", newQ.length + "건", "inq", newQ.length ? "pri" : ""),
     on(C, "makeup") ? stat("보강 신청", mk.length + "건", "sch", mk.length ? "pri" : "") : "",
     // 데모에는 Firebase가 없어 /app이 열리지 않는다. 데모는 옛 학생·리포트 탭으로 둘러본다
     on(C, "report") ? (D.isDemo() ? stat("학생", st.length + "명", "stu") : `<a class="card stat" href="/app/"><span>수업·리포트</span><b>${st.length}명</b></a>`) : "",
@@ -132,9 +136,9 @@ function home(m) {
 <div class="stack"><section class="card panel"><div class="ph"><h2>이번 주 일정</h2><button class="btn xs" data-go="sch">일정 넣기</button></div>${dayList(ev, t)}</section>
 ${on(C, "report") && !D.isDemo() ? examHtml() + careHtml() : ""}</div>
 <div class="stack">
-<section class="card panel"><div class="ph"><h2>상담 신청</h2><button class="btn xs" data-go="inq">전체 보기</button></div>
+${own(C) ? "" : `<section class="card panel"><div class="ph"><h2>상담 신청</h2><button class="btn xs" data-go="inq">전체 보기</button></div>
 <div class="funnel">${STATUS.map(s => `<div><b>${inq.filter(q => q.status === s).length}</b><span>${s}</span></div>`).join("")}</div>
-${inq.filter(q => q.status !== "등록").sort((a, b) => b.createdAt - a.createdAt).slice(0, 3).map(q => qRow(q, true)).join("") || `<p class="empty-t">새 신청이 없어요.</p>`}</section>
+${inq.filter(q => q.status !== "등록").sort((a, b) => b.createdAt - a.createdAt).slice(0, 3).map(q => qRow(q, true)).join("") || `<p class="empty-t">새 신청이 없어요.</p>`}</section>`}
 ${on(C, "report") ? `<section class="card panel"><div class="ph"><h2>수업·리포트</h2>${D.isDemo() ? "" : `<a class="btn xs" href="/app/">열기</a>`}</div>
 <p class="small muted pl">학생·반, 수업일지, 출결·보강, 상담, 학부모 리포트는
 수업·리포트 화면에서 해요.</p>${D.isDemo() ? "" : linkCsvHtml()}${D.isDemo() ? `<p class="small muted pl">이 화면은 원장님 Firebase에 세팅한 뒤에 열려요.<br>데모에서는 학생·리포트 탭으로 둘러봐요.</p>` : ""}</section>` : ""}
@@ -445,6 +449,7 @@ ${st.map(s => { const p = payOf(s.id, S.month); return `<tr><td><b>${esc(s.name)
 /* ---------- 홈페이지 정보 (처음 설정과 같은 칸) ---------- */
 // 처음 설정 단계: 켠 기능에 따라 칸이 달라진다
 function steps() {
+  if (own(S.cfg)) return [["학원", ["name", "logo"]], ["확인", []]];
   const c = S.cfg, f = k => on(c, k);
   const extra = [f("teachers") && "teachers", "consultSlots", f("reviews") && "reviews", f("notice") && "notice", f("leveltest") && "levelQuestions", f("leveltest") && "levelResults"].filter(Boolean);
   return [["학원", ["name", "tagline", "intro", "logo"]], ["기능", ["features"]], ["모양", ["theme"]], ["위치·연락", ["address", "parking", "phone", "regNo"]],
@@ -466,8 +471,8 @@ const FIELDS = {
 };
 function fieldHtml(k) {
   const [label, type, a, b] = FIELDS[k]; const c = S.cfg; const v = c[k];
-  if (type === "features") { const F = c.features || {}; return `<div class="field"><span>${label}</span><p class="small muted pl">학원 소개, 반·시간표, 오시는 길, 상담 신청,
-한눈에·일정은 늘 켜져 있어요.</p><div class="feats">${D.FEAT.map(([fk, fl, fd]) => `<label class="feat${F[fk] ? " on" : ""}"><input type="checkbox" data-feat="${fk}"${F[fk] ? " checked" : ""}><span><b>${fl}</b><em>${fd}</em></span></label>`).join("")}</div></div>`; }
+  if (type === "features") { const F = c.features || {}; return `<div class="field"><span>${label}</span><p class="small muted pl">${own(c) ? "한눈에·일정은 늘 켜져 있어요." : `학원 소개, 반·시간표, 오시는 길, 상담 신청,
+한눈에·일정은 늘 켜져 있어요.`}</p><div class="feats">${D.FEAT.filter(x => !own(c) || OWN_FEATS.includes(x[0])).map(([fk, fl, fd]) => `<label class="feat${F[fk] ? " on" : ""}"><input type="checkbox" data-feat="${fk}"${F[fk] ? " checked" : ""}><span><b>${fl}</b><em>${fd}</em></span></label>`).join("")}</div></div>`; }
   if (type === "theme") return themeHtml(c);
   if (type === "in") return `<label class="field"><span>${label}</span><input class="in" data-k="${k}" value="${esc(v || "")}"${a ? ` placeholder="${esc(a)}"` : ""}></label>`;
   if (type === "ta") return `<label class="field"><span>${label}</span><textarea class="in" data-k="${k}" rows="3"${a ? ` placeholder="${esc(a)}"` : ""}>${esc(v || "")}</textarea></label>`;
@@ -544,13 +549,13 @@ function site(m) {
   const imp = S.repOn ? S.imp : null;
   const draw = () => {
     const f = k => on(S.cfg, k);
-    const keys = ["features", "name", "tagline", "intro", "logo", "theme", f("notice") && "notice", "address", "parking", "phone", "regNo", "classes", f("fees") && "feeNote", f("teachers") && "teachers", "consultSlots", f("reviews") && "reviews", f("leveltest") && "levelQuestions", f("leveltest") && "levelResults"].filter(Boolean);
-    m.innerHTML = `<div class="toolbar">${jsonTools()}<div class="tb-r"><a class="btn sm" href="/" target="_blank" rel="noopener">${ic.ext}홈페이지 보기</a></div></div>
+    const keys = own(S.cfg) ? ["features", "name", "logo"] : ["features", "name", "tagline", "intro", "logo", "theme", f("notice") && "notice", "address", "parking", "phone", "regNo", "classes", f("fees") && "feeNote", f("teachers") && "teachers", "consultSlots", f("reviews") && "reviews", f("leveltest") && "levelQuestions", f("leveltest") && "levelResults"].filter(Boolean);
+    m.innerHTML = `<div class="toolbar">${own(S.cfg) ? "<span></span>" : jsonTools()}<div class="tb-r"><a class="btn sm" href="/" target="_blank" rel="noopener">${ic.ext}홈페이지 보기</a></div></div>
 <div class="card panel editor">${keys.map(fieldHtml).join("")}</div>
-<div class="savebar"><button class="btn pri" id="save">홈페이지에 저장</button></div><div id="imp"></div>`;
-    bindFields(m, draw); bindJson(draw);
+<div class="savebar"><button class="btn pri" id="save">${own(S.cfg) ? "저장" : "홈페이지에 저장"}</button></div><div id="imp"></div>`;
+    bindFields(m, draw); if (!own(S.cfg)) bindJson(draw);
     if (imp) document.getElementById("imp").replaceWith(imp);
-    document.getElementById("save").onclick = async () => { await D.saveConfig(S.cfg); await loadAll(); toast("홈페이지에 저장했어요"); render(); };
+    document.getElementById("save").onclick = async () => { await D.saveConfig(S.cfg); await loadAll(); toast(own(S.cfg) ? "저장했어요" : "홈페이지에 저장했어요"); render(); };
   };
   draw();
 }
@@ -561,24 +566,26 @@ function renderSetup() {
   const draw = () => {
     const STEPS = steps(); const [title, keys] = STEPS[S.step]; const last = S.step === STEPS.length - 1; const c = S.cfg;
     app.innerHTML = `<div class="setup"><div class="setup-hd"><p class="eyebrow">처음 설정 · ${S.step + 1}/${STEPS.length}</p><h1>${title}</h1>
-<ol class="steps">${STEPS.map((s, i) => `<li class="${i < S.step ? "done" : i === S.step ? "on" : ""}"><span>${i + 1}</span><em>${["학원", "기능", "모양", "위치", "원비", "상담", "확인"][i]}</em></li>`).join("")}</ol></div>
+<ol class="steps">${STEPS.map((s, i) => `<li class="${i < S.step ? "done" : i === S.step ? "on" : ""}"><span>${i + 1}</span><em>${own(c) ? s[0] : ["학원", "기능", "모양", "위치", "원비", "상담", "확인"][i]}</em></li>`).join("")}</ol></div>
 ${S.step === 0 ? `<div class="note pl">요메이트가 장부 값으로 미리 채워 두었으면
-맞는지 보고 다음만 누르면 돼요.</div>${jsonTools()}` : ""}
+맞는지 보고 다음만 누르면 돼요.</div>${own(c) ? "" : jsonTools()}` : ""}
 <div class="card panel editor">${last ? summary(c) : keys.map(fieldHtml).join("")}</div>
-<div class="setup-nav">${S.step ? `<button class="btn" id="prev">이전</button>` : `<span></span>`}<button class="btn pri" id="next">${last ? "홈페이지에 올리기" : "다음"}</button></div>
+<div class="setup-nav">${S.step ? `<button class="btn" id="prev">이전</button>` : `<span></span>`}<button class="btn pri" id="next">${last ? own(c) ? "시작하기" : "홈페이지에 올리기" : "다음"}</button></div>
 ${D.isDemo() ? "" : `<p class="small muted center-t">${esc(S.user.email)}로 들어왔어요.</p>`}</div>`;
-    bindFields(app, draw); if (S.step === 0) bindJson(draw);
+    bindFields(app, draw); if (S.step === 0 && !own(c)) bindJson(draw);
     const p = document.getElementById("prev"); if (p) p.onclick = () => { S.step--; draw(); scrollTo(0, 0); };
     document.getElementById("next").onclick = async () => {
       if (S.step === 0 && !(c.name || "").trim()) return toast("학원 이름을 적어 주세요");
       if (!last) { S.step++; draw(); scrollTo(0, 0); return; }
-      delete c._setup; await D.saveConfig(c); S.cfg = await D.getConfig(false) || c; await loadAll(); toast("홈페이지에 올렸어요"); S.tab = "home"; render();
+      delete c._setup; await D.saveConfig(c); S.cfg = await D.getConfig(false) || c; await loadAll(); toast(own(c) ? "준비가 끝났어요" : "홈페이지에 올렸어요"); S.tab = "home"; render();
     };
   };
   draw();
 }
 function summary(c) {
   const row = (l, v) => `<div class="sum-r"><span class="muted">${l}</span><span class="pl">${v}</span></div>`;
+  if (own(c)) return `<div class="sum">${row("학원", esc(c.name))}${row("원래 홈페이지", esc(c.mainSite))}${row("켠 기능", D.FEAT.filter(x => on(c, x[0])).map(x => x[1]).join(", "))}</div>
+<p class="small muted">나중에 '학원 정보' 탭에서 언제든 바꿔요.</p>`;
   return `<div class="sum">${row("학원", esc(c.name))}${row("한 줄 소개", esc(c.tagline || ""))}${row("주소", esc(c.address || ""))}${row("대표 번호", esc(c.phone || ""))}
 ${row("반", (c.classes || []).map(x => `${esc(x.name)} · ${esc(x.days || "")} ${esc(x.time || "")} · ${won(x.fee)}`).join("\n"))}
 ${row("켠 기능", D.FEAT.filter(x => on(c, x[0])).map(x => x[1]).join(", ") || "기본만")}

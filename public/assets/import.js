@@ -125,7 +125,7 @@ export function mount(el, onDone = () => {}) {
   const body = h => { el.querySelector("#impB").innerHTML = h; };
   el.innerHTML = `<section class="card panel imp"><div class="ph"><h2>온리포트 기록 불러오기</h2><button type="button" class="btn sm" id="impPick">기록 파일 선택</button></div>
 <input type="file" accept=".json,application/json" id="impF" hidden>
-<p class="small muted pl">온리포트에서 쓰던 학생·수업일지·학부모 리포트를 이 홈페이지로 옮겨요.
+<p class="small muted pl">온리포트에서 쓰던 학생·수업일지·학부모 리포트를 여기로 옮겨요.
 파일을 선택하면 먼저 확인만 하고, 단추를 눌러야 들어가요.</p><div id="impB" aria-live="polite"></div></section>`;
   const pick = el.querySelector("#impPick"), file = el.querySelector("#impF");
   const run = async (t, fn) => {
@@ -155,7 +155,7 @@ export function mount(el, onDone = () => {}) {
 ${todo > DAY_WRITES ? `<p class="note warnish">기록이 많아 하루 무료 사용량을 넘어요. 오늘 ${DAY_WRITES.toLocaleString("ko-KR")}개까지 넣고, 내일 같은 파일로 이어서 해요.</p>` : ""}
 ${over.length ? `<label class="imp-c"><input type="checkbox" id="impOk"><span>여기서 고친 기록 ${over.length}개를 파일 내용으로 바꿔요. 바꾸면 되돌릴 수 없어요.</span></label>` : ""}
 ${twin ? `<p class="small muted">여기 있던 기본 리포트 구성은 남겨 두고, 불러온 구성을 기본으로 써요.</p>` : ""}
-<div class="imp-a">${todo || twin ? `<button type="button" class="btn pri" id="impGo"${over.length ? " disabled" : ""}>기록 ${todo}개 불러오기</button>` : `<p class="note" id="impDone">파일과 이 홈페이지의 기록이 모두 같아요.</p>`}</div>`);
+<div class="imp-a">${todo || twin ? `<button type="button" class="btn pri" id="impGo"${over.length ? " disabled" : ""}>기록 ${todo}개 불러오기</button>` : `<p class="note" id="impDone">파일과 여기 기록이 모두 같아요.</p>`}</div>`);
     const ok = el.querySelector("#impOk"), go = el.querySelector("#impGo");
     if (ok) ok.onchange = () => { go.disabled = !ok.checked; };
     if (go) go.onclick = () => run("넣고 있어요. 이 창을 닫지 마세요", async () => {

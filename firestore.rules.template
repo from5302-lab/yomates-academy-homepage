@@ -16,6 +16,11 @@ service cloud.firestore {
       let cfg = /databases/$(database)/documents/site/config;
       return f != 'homework' && exists(cfg) && get(cfg).data.get('features', {}).get(f, false) == true;
     }
+    // 온리포트만 쓰는 학원(mainSite)은 홈페이지가 없으니 밖에서 상담 신청을 못 쓴다
+    function homepage() {
+      let cfg = /databases/$(database)/documents/site/config;
+      return !exists(cfg) || get(cfg).data.get('mainSite', '') == '';
+    }
     function s(v, n) { return v is string && v.size() <= n; }
     function phoneOk(v) { return v is string && v.matches('^01[0-9]{8,9}$'); }
 
@@ -33,6 +38,7 @@ service cloud.firestore {
         && request.resource.data.consent == true
         && request.resource.data.status == '문의'
         && request.resource.data.createdAt == request.time
+        && homepage()
         && (!('level' in request.resource.data) || (on('leveltest') && s(request.resource.data.level, 80) && request.resource.data.source == '레벨테스트'));
       allow read, update, delete: if isAdmin();
     }

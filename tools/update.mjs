@@ -19,7 +19,7 @@ if (dst === src) { console.error("템플릿 폴더 자신은 올릴 수 없어�
 
 // 코드만 옮긴다. 폴더는 통째로 맞춘다(옛 빌드 조각은 지움), 파일은 하나씩
 const DIRS = ["public/app", "public/assets", "public/admin", "public/r"];
-const FILES = ["public/index.html", "public/og.html", "firebase.json", "firestore.rules.template", "firestore.indexes.json", "SKILL.md",
+const FILES = ["public/index.html", "public/og.html", "firebase.json", "firestore.rules.template", "firestore.indexes.json", "SKILL.md", "onreport/SKILL.md", "onreport/setup.mjs",
   "tools/apply.mjs", "tools/shots.mjs", "tools/update.mjs", "tools/student-template.csv"];
 const KEEP = ["academy.json", "public/academy.json", "public/firebase-config.json", ".firebaserc", "public/favicon.svg", "public/logo.svg", "public/og.png", "public/apple-touch-icon.png"];
 

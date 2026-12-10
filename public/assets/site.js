@@ -22,6 +22,8 @@ async function main() {
 학원 정보를 넣으면 이곳에 보여요.</p><a class="btn pri" href="/admin/">관리자 화면 열기</a></main>`;
     return;
   }
+  // 온리포트만 쓰는 학원: 첫 주소로 온 사람은 원래 홈페이지로 보낸다
+  if (/^https:\/\//.test(c.mainSite || "") && !isPreview()) { location.replace(c.mainSite); return; }
   applyTheme(c);
   const TT = themeOf(c).layout === "timetable";
   document.title = c.name;
