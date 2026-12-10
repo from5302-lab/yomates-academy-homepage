@@ -1,4 +1,5 @@
 import * as D from "./core.js";
+import { mount as mountImport } from "./import.js";
 const { esc, won, ymd, rid, maskPhone, on } = D;
 
 const S = { user: null, cfg: null, tab: "home", data: {}, month: ymd(Date.now()).slice(0, 7), qf: "전체", step: 0, edit: null, studentEdit: null };
@@ -45,6 +46,7 @@ D.onAuth(async u => {
 async function loadAll() {
   const c = S.cfg || {};
   ["inquiries", "schedule", "students", "reports", "payments", "makeups", "rawStudents", "examPlans", "consults"].forEach(k => S.data[k] = []);
+  S.repOn = on(c, "report") && !D.isDemo(); // 저장된 값(고치는 중인 값 말고)
   const builtin = on(c, "report") && !D.isDemo(); // 내장 리포트를 쓰는 학원은 학생 명단이 /app 하나뿐
   const cols = builtin ? ["inquiries", "schedule"] : ["inquiries", "schedule", "students"];
   if (on(c, "pay")) cols.push("payments");
@@ -537,13 +539,17 @@ function bindJson(rerender) {
   document.getElementById("jOut").onclick = () => { const c = { ...S.cfg }; delete c._setup; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: "application/json" })); a.download = "academy.json"; a.click(); };
 }
 function site(m) {
+  // 저장된 설정에서 수업·리포트가 켜져 있을 때만(보안 규칙이 그때만 읽힌다). 화면을 다시 그리거나 탭을 옮겨도 불러오던 칸은 그대로 둔다
+  if (S.repOn && !S.imp) { S.imp = document.createElement("div"); mountImport(S.imp, loadAll); }
+  const imp = S.repOn ? S.imp : null;
   const draw = () => {
     const f = k => on(S.cfg, k);
     const keys = ["features", "name", "tagline", "intro", "logo", "theme", f("notice") && "notice", "address", "parking", "phone", "regNo", "classes", f("fees") && "feeNote", f("teachers") && "teachers", "consultSlots", f("reviews") && "reviews", f("leveltest") && "levelQuestions", f("leveltest") && "levelResults"].filter(Boolean);
     m.innerHTML = `<div class="toolbar">${jsonTools()}<div class="tb-r"><a class="btn sm" href="/" target="_blank" rel="noopener">${ic.ext}홈페이지 보기</a></div></div>
 <div class="card panel editor">${keys.map(fieldHtml).join("")}</div>
-<div class="savebar"><button class="btn pri" id="save">홈페이지에 저장</button></div>`;
+<div class="savebar"><button class="btn pri" id="save">홈페이지에 저장</button></div><div id="imp"></div>`;
     bindFields(m, draw); bindJson(draw);
+    if (imp) document.getElementById("imp").replaceWith(imp);
     document.getElementById("save").onclick = async () => { await D.saveConfig(S.cfg); await loadAll(); toast("홈페이지에 저장했어요"); render(); };
   };
   draw();

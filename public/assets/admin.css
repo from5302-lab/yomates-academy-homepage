@@ -131,6 +131,15 @@ div.stat { cursor: default; }
 .rc-act { display: flex; justify-content: flex-end; }
 .add { justify-self: start; }
 .json { max-width: 420px; }
+.imp { display: grid; gap: 12px; }
+.imp .ph { margin: 0; }
+#impB { display: grid; gap: 12px; min-width: 0; }
+#impB:empty { display: none; }
+.imp-t { font-size: 14px; }
+.imp-c { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; }
+.imp-c input { width: 20px; height: 20px; flex: none; }
+.imp-a { display: flex; justify-content: flex-end; }
+.imp-a .note { flex: 1; }
 .savebar { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--soft) 30%); }
 
 .setup { max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; display: grid; gap: 16px; }

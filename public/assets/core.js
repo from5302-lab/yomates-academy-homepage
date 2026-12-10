@@ -36,6 +36,8 @@ export async function init() {
   return mode;
 }
 export const isDemo = () => mode === "demo";
+// 기록 불러오기(import.js)만 쓴다: 묶음 쓰기·서버에서 바로 읽기가 필요해서
+export const sdk = () => ({ F, db, uid: auth.currentUser.uid });
 
 /* ---------- 기능 켜고 끄기 ---------- */
 // 늘 켜짐: 학원 소개, 반·시간표, 오시는 길, 입회·상담 신청, 관리자 한눈에·일정, 처음 설정
